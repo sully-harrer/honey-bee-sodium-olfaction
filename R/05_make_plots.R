@@ -10,9 +10,10 @@
 #
 # Requires 01_clean_data.R and 02_fit_models.R to have been run.
 #
-# Each figure is written to plots/ twice:
+# Each figure is written to plots/ as Fig2, FigS1, FigS2 and FigS3:
 #   .pdf - vector, fonts embedded, text editable
-#   .png - 600 dpi at final print size
+#   .png - 1200 dpi at final print size (600 dpi for the satellite map)
+#   .eps - vector, fonts embedded (Figure 2 only, for journal submission)
 #
 # Uses Arial if it's installed. Otherwise falls back to R's generic "sans" font
 # with a warning, and errors if no sans-serif font is available.
@@ -56,7 +57,7 @@ base_size <- 8 # tick labels, legend text
 title_size <- base_size + 1 # axis titles, row/column headers
 tag_size <- 12 # panel tags
 
-tag_case <- "upper"
+tag_case <- "lower"
 tag_levels <- if (tag_case == "upper") "A" else "a"
 tag_label <- function(i) if (tag_case == "upper") LETTERS[i] else letters[i]
 
@@ -64,7 +65,8 @@ fig2_size <- c(width = 174, height = 70)
 fig_s1_size <- c(width = 84, height = 84)
 fig_s2_size <- c(width = 174, height = 190)
 fig_s3_size <- c(width = 174, height = 70)
-png_dpi <- 600
+png_dpi <- 1200 # line art
+photo_png_dpi <- 600 # combination art (satellite imagery)
 
 arm_colors <- c(ctrl = "#0072B2", trt = "#E69F00")
 arm_shapes <- c(ctrl = 16, trt = 17)
@@ -98,15 +100,22 @@ theme_manuscript <- function() {
     )
 }
 
-save_figure <- function(plot, name, size) {
+save_figure <- function(plot, name, size, dpi = png_dpi, eps = FALSE) {
   ggsave(here::here("plots", paste0(name, ".pdf")), plot,
     width = size[["width"]], height = size[["height"]], units = "mm",
     device = cairo_pdf, bg = "white"
   )
   ggsave(here::here("plots", paste0(name, ".png")), plot,
     width = size[["width"]], height = size[["height"]], units = "mm",
-    dpi = png_dpi, device = ragg::agg_png, bg = "white"
+    dpi = dpi, device = ragg::agg_png, bg = "white"
   )
+  # transparent layers are rasterized at fallback_resolution
+  if (eps) {
+    ggsave(here::here("plots", paste0(name, ".eps")), plot,
+      width = size[["width"]], height = size[["height"]], units = "mm",
+      device = cairo_ps, fallback_resolution = png_dpi, bg = "white"
+    )
+  }
 }
 
 
@@ -179,7 +188,7 @@ choice_plot <- single_column_plot(
   annotate("text",
     x = choice_label_x, y = c(1, 0),
     label = arm_labels[c("trt", "ctrl")],
-    color = arm_colors[c("trt", "ctrl")],
+    color = "black",
     hjust = 0,
     size = base_size / ggplot2::.pt, family = font_family
   ) +
@@ -255,7 +264,7 @@ figure_2 <- choice_plot + time_plot + visit_plot +
   plot_layout(ncol = 3, widths = c(1.3, 1, 1.2)) +
   plot_annotation(tag_levels = tag_levels)
 
-save_figure(figure_2, "Figure2_Behavioral_Metrics", fig2_size)
+save_figure(figure_2, "Fig2", fig2_size, eps = TRUE)
 
 
 # ==============================================================================
@@ -438,7 +447,7 @@ JK
 figure_s2 <- wrap_plots(s2_panels, design = s2_design) +
   plot_layout(heights = c(0.08, 0.1, 1, 0.1, 1, 0.1, 1))
 
-save_figure(figure_s2, "FigureS2_DHARMa_Checks", fig_s2_size)
+save_figure(figure_s2, "FigS2", fig_s2_size)
 
 
 # ==============================================================================
@@ -549,7 +558,7 @@ sodium_choice_plot <- sodium_panel(
   annotate("text",
     x = sodium_choice_label_x, y = c(1, 0),
     label = arm_labels[c("trt", "ctrl")],
-    color = arm_colors[c("trt", "ctrl")],
+    color = "black",
     hjust = 0,
     size = base_size / ggplot2::.pt, family = font_family
   ) +
@@ -565,7 +574,7 @@ figure_s3 <- sodium_choice_plot +
   plot_layout(ncol = 3, widths = c(1.4, 1, 1.4)) +
   plot_annotation(tag_levels = tag_levels)
 
-save_figure(figure_s3, "FigureS3_Sodium_Level", fig_s3_size)
+save_figure(figure_s3, "FigS3", fig_s3_size)
 
 
 # ==============================================================================
@@ -704,11 +713,7 @@ fig_s1 <- ggplot() +
     x = NULL,
     y = NULL,
     shape = NULL,
-    fill = NULL,
-    caption = paste0(
-      "Imagery \u00a9 Esri, Maxar, Earthstar Geographics,\n",
-      "and the GIS User Community"
-    )
+    fill = NULL
   ) +
   theme_void(base_size = base_size, base_family = font_family) +
   theme(
@@ -723,14 +728,8 @@ fig_s1 <- ggplot() +
     legend.key = element_blank(),
     legend.key.size = unit(3.5, "mm"),
     legend.key.spacing.y = unit(0.5, "pt"),
-    plot.caption = element_text(
-      size = 6,
-      color = "gray30",
-      hjust = 1,
-      margin = margin(t = 2)
-    ),
     plot.background = element_rect(fill = "white", color = NA),
     plot.margin = margin(2, 2, 2, 2)
   )
 
-save_figure(fig_s1, "FigureS1_Collection_Locations", fig_s1_size)
+save_figure(fig_s1, "FigS1", fig_s1_size, dpi = photo_png_dpi)

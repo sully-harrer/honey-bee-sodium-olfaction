@@ -34,7 +34,7 @@ package versions from the last run.
 R/            Analysis scripts
 data/         Raw CSVs, cleaned data, and data dictionary (data/README.md)
 results/      Model-selection table and estimates
-plots/        Figures (vector PDF and 600 dpi PNG)
+plots/        Figures (vector PDF and EPS, 1200 dpi PNG)
 CAD/          Laser-cut Y-maze design files (.dxf); see CAD/README.md
 renv.lock     Package versions
 ```
